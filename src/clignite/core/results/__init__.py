@@ -1,5 +1,5 @@
 """
-Results for the CLI starter kit.
+Results for the Clignite.
 
 This module provides the ExecutionResult and CommandResult classes that
 encapsulate the results of command executions and provide summary information
