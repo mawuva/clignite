@@ -2,7 +2,7 @@
 Helper utilities for the CLI starter kit.
 
 This module provides various helper functions that are used across
-different components of the CLI starter kit.
+different components of the Clignite.
 """
 
 import re
