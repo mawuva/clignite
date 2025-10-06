@@ -1,0 +1,34 @@
+[project]
+name = "clignite"
+version = "0.1.0"
+description = "A lightweight and flexible starter kit for building modern Python CLI apps."
+authors = [
+    {name = "Ephraim Seddor",email = "seddorephraim7@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "typer[all] (>=0.19.2,<0.20.0)",
+    "questionary (>=2.1.1,<3.0.0)",
+    "pyfiglet (>=1.0.4,<2.0.0)"
+]
+
+[tool.poetry]
+packages = [{include = "clignite", from = "src"}]
+
+exclude = ["examples*", "tests*"]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.4.2"
+pytest-cov = "^7.0.0"
+ruff = "^0.13.3"
+black = "^25.9.0"
+isort = "^6.1.0"
+mypy = "^1.18.2"
+commitizen = "^4.9.1"
+pre-commit = "^4.3.0"
+types-pyyaml = "^6.0.12.20250915"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
