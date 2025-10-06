@@ -6,9 +6,13 @@ This module provides the base class for all executors.
 
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from clignite.core import CommandResult, CommandStatus, CommandType, ExecutionContext
+# Import CommandType at module level for runtime use
+from clignite.core.types import CommandStatus, CommandType
+
+if TYPE_CHECKING:
+    from clignite.core import CommandResult, ExecutionContext
 
 
 class BaseExecutor(ABC):
@@ -20,7 +24,7 @@ class BaseExecutor(ABC):
     command types.
     """
 
-    def __init__(self, command_type: CommandType):
+    def __init__(self, command_type: "CommandType"):
         """
         Initialize the executor.
 
@@ -34,9 +38,9 @@ class BaseExecutor(ABC):
         self,
         command_id: str,
         display_name: str,
-        context: ExecutionContext,
+        context: "ExecutionContext",
         **kwargs: Any,
-    ) -> CommandResult:
+    ) -> "CommandResult":
         """
         Execute a command of this executor's type.
 
@@ -69,9 +73,9 @@ class BaseExecutor(ABC):
         self,
         command_id: str,
         display_name: str,
-        context: ExecutionContext,
+        context: "ExecutionContext",
         **kwargs: Any,
-    ) -> CommandResult:
+    ) -> "CommandResult":
         """
         Undo a command of this executor's type.
 
@@ -86,7 +90,7 @@ class BaseExecutor(ABC):
         """
         pass
 
-    def validate(self, context: ExecutionContext, **kwargs: Any) -> bool:
+    def validate(self, context: "ExecutionContext", **kwargs: Any) -> bool:
         """
         Validate that a command can be executed in the given context.
 
@@ -121,7 +125,7 @@ class BaseExecutor(ABC):
         execution_time: float,
         metadata: dict[str, Any],
         timestamp: datetime,
-    ) -> CommandResult:
+    ) -> "CommandResult":
         """
         Create a CommandResult object.
 
@@ -141,6 +145,9 @@ class BaseExecutor(ABC):
         Returns:
             CommandResult: The created command result object.
         """
+        # Import here to avoid circular import
+        from clignite.core.results.command_result import CommandResult
+
         return CommandResult(
             command_id=command_id,
             status=status,

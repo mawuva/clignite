@@ -10,9 +10,14 @@ import shlex
 import subprocess
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from clignite.core import CommandResult, CommandStatus, CommandType, ExecutionContext
+# Import CommandType at module level for runtime use
+from clignite.core.types import CommandStatus, CommandType
+
+if TYPE_CHECKING:
+    from clignite.core import CommandResult, ExecutionContext
+
 from clignite.utils import Timer, format_duration
 
 from .base_executor import BaseExecutor
@@ -34,9 +39,9 @@ class SubprocessExecutor(BaseExecutor):
         self,
         command_id: str,
         display_name: str,
-        context: ExecutionContext,
+        context: "ExecutionContext",
         **kwargs: Any,
-    ) -> CommandResult:
+    ) -> "CommandResult":
         """
         Execute a subprocess command.
 
@@ -191,9 +196,9 @@ class SubprocessExecutor(BaseExecutor):
         self,
         command_id: str,
         display_name: str,
-        context: ExecutionContext,
+        context: "ExecutionContext",
         **kwargs: Any,
-    ) -> CommandResult:
+    ) -> "CommandResult":
         """
         Undo a subprocess command (not supported).
 
@@ -217,7 +222,7 @@ class SubprocessExecutor(BaseExecutor):
             timestamp=datetime.now(),
         )
 
-    def validate(self, context: ExecutionContext, **kwargs: Any) -> bool:
+    def validate(self, context: "ExecutionContext", **kwargs: Any) -> bool:
         """
         Validate that a subprocess command can be executed.
 

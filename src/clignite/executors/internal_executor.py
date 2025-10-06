@@ -7,9 +7,14 @@ functions and operations within the application.
 
 import inspect
 from datetime import datetime
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
-from clignite.core import CommandResult, CommandStatus, CommandType, ExecutionContext
+# Import CommandType at module level for runtime use
+from clignite.core.types import CommandType
+
+if TYPE_CHECKING:
+    from clignite.core import CommandResult, ExecutionContext
+
 from clignite.utils import Timer
 
 from .base_executor import BaseExecutor
@@ -33,7 +38,7 @@ class InternalExecutor(BaseExecutor):
         function: Callable[..., Any],
         args: list[Any] | None,
         kwargs: dict[str, Any] | None,
-        context: ExecutionContext,
+        context: "ExecutionContext",
     ) -> tuple[list[Any], dict[str, Any]]:
         """Prepare arguments for function execution."""
         exec_args = args or []
@@ -57,6 +62,9 @@ class InternalExecutor(BaseExecutor):
         self, result: Any, operation_type: str = "Operation"
     ) -> tuple[str, str, int]:
         """Process function result and return output, error, return_code."""
+        # Import here to avoid circular import
+        from clignite.core.results.command_result import CommandResult
+
         if isinstance(result, CommandResult):
             # Function already returned a CommandResult - this should not happen in this method
             # as it should be handled by the caller
@@ -90,7 +98,7 @@ class InternalExecutor(BaseExecutor):
         function: Callable[..., Any],
         exec_args: list[Any],
         exec_kwargs: dict[str, Any],
-        context: ExecutionContext,
+        context: "ExecutionContext",
         operation_type: str = "execute",
     ) -> tuple[Any, str, str, int, float]:
         """Execute function with timer and handle dry run."""
@@ -109,9 +117,9 @@ class InternalExecutor(BaseExecutor):
         self,
         command_id: str,
         display_name: str,
-        context: ExecutionContext,
+        context: "ExecutionContext",
         **kwargs: Any,
-    ) -> CommandResult:
+    ) -> "CommandResult":
         """
         Execute an internal function.
 
@@ -133,6 +141,9 @@ class InternalExecutor(BaseExecutor):
         exec_kwargs = kwargs.get("kwargs")
 
         if not function:
+            # Import here to avoid circular import
+            from clignite.core.types import CommandStatus
+
             return self._create_command_result(
                 command_id=command_id,
                 status=CommandStatus.FAILED,
@@ -145,17 +156,29 @@ class InternalExecutor(BaseExecutor):
             )
 
         try:
-            # Prepare arguments
+            # Prepare arguments (needed for metadata in both cases)
             exec_args, exec_kwargs = self._prepare_arguments(
                 function, args, exec_kwargs, context
             )
 
-            # Execute function
-            result, output, error, return_code, execution_time = (
-                self._execute_function_with_timer(
-                    function, exec_args, exec_kwargs, context, "execute"
+            # Handle dry run
+            if context.dry_run:
+                function_name = getattr(function, "__name__", str(function))
+                output = f"[DRY RUN] Would execute function: {function_name}"
+                error = ""
+                return_code = 0
+                execution_time = 0.0
+                result = None
+            else:
+                # Execute function
+                result, output, error, return_code, execution_time = (
+                    self._execute_function_with_timer(
+                        function, exec_args, exec_kwargs, context, "execute"
+                    )
                 )
-            )
+
+            # Import here to avoid circular import
+            from clignite.core import CommandResult, CommandStatus
 
             # Handle CommandResult return type
             if isinstance(result, CommandResult):
@@ -186,6 +209,9 @@ class InternalExecutor(BaseExecutor):
             )
 
         except Exception as e:
+            # Import here to avoid circular import
+            from clignite.core.types import CommandStatus
+
             return self._create_command_result(
                 command_id=command_id,
                 status=CommandStatus.FAILED,
@@ -217,9 +243,9 @@ class InternalExecutor(BaseExecutor):
         self,
         command_id: str,
         display_name: str,
-        context: ExecutionContext,
+        context: "ExecutionContext",
         **kwargs: Any,
-    ) -> CommandResult:
+    ) -> "CommandResult":
         """
         Undo an internal command.
 
@@ -241,6 +267,9 @@ class InternalExecutor(BaseExecutor):
         undo_kwargs = kwargs.get("undo_kwargs")
 
         if not undo_function:
+            # Import here to avoid circular import
+            from clignite.core.types import CommandStatus
+
             return self._create_command_result(
                 command_id=command_id,
                 status=CommandStatus.FAILED,
@@ -253,17 +282,31 @@ class InternalExecutor(BaseExecutor):
             )
 
         try:
-            # Prepare undo arguments
+            # Prepare undo arguments (needed for metadata in both cases)
             exec_args, exec_kwargs = self._prepare_arguments(
                 undo_function, undo_args, undo_kwargs, context
             )
 
-            # Execute undo function
-            result, output, error, return_code, execution_time = (
-                self._execute_function_with_timer(
-                    undo_function, exec_args, exec_kwargs, context, "undo"
+            # Handle dry run
+            if context.dry_run:
+                undo_function_name = getattr(
+                    undo_function, "__name__", str(undo_function)
                 )
-            )
+                output = f"[DRY RUN] Would undo function: {undo_function_name}"
+                error = ""
+                return_code = 0
+                execution_time = 0.0
+                result = None
+            else:
+                # Execute undo function
+                result, output, error, return_code, execution_time = (
+                    self._execute_function_with_timer(
+                        undo_function, exec_args, exec_kwargs, context, "undo"
+                    )
+                )
+
+            # Import here to avoid circular import
+            from clignite.core import CommandResult, CommandStatus
 
             # Handle CommandResult return type
             if isinstance(result, CommandResult):
@@ -296,6 +339,9 @@ class InternalExecutor(BaseExecutor):
             )
 
         except Exception as e:
+            # Import here to avoid circular import
+            from clignite.core.types import CommandStatus
+
             return self._create_command_result(
                 command_id=command_id,
                 status=CommandStatus.FAILED,
@@ -312,7 +358,7 @@ class InternalExecutor(BaseExecutor):
                 timestamp=datetime.now(),
             )
 
-    def validate(self, context: ExecutionContext, **kwargs: Any) -> bool:
+    def validate(self, context: "ExecutionContext", **kwargs: Any) -> bool:
         """
         Validate that an internal function can be executed.
 
